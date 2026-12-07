@@ -12,4 +12,8 @@ def _run_rcon_sync(command: str) -> str:
 
 
 async def send_mc_command(command: str) -> str:
-    return await asyncio.to_thread(_run_rcon_sync, command)
+    try:
+        return await asyncio.to_thread(_run_rcon_sync, command)
+    except Exception as e:
+        print(f"[RCON ERROR] {e}")
+        return f"ERROR: {e}"

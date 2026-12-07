@@ -7,8 +7,12 @@ RCON_PASS = "NI3trFbVzI"
 
 
 def _run_rcon_sync(command: str) -> str:
-    with MCRcon(RCON_HOST, RCON_PASS, port=RCON_PORT, timeout=5) as mcr:
+    mcr = MCRcon(RCON_HOST, RCON_PASS, port=RCON_PORT, tlsmode=0)
+    mcr.connect()
+    try:
         return mcr.command(command)
+    finally:
+        mcr.disconnect()
 
 
 async def send_mc_command(command: str) -> str:

@@ -2,7 +2,7 @@ import asyncio
 import socket
 import struct
 
-RCON_HOST = "103.252.89.58"
+RCON_HOST = "fra32.joinserver.xyz:25852"
 RCON_PORT = 25613
 RCON_PASS = "NI3trFbVzI"
 

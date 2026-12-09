@@ -2,9 +2,9 @@ import asyncio
 import socket
 import struct
 
-RCON_HOST = "103.252.89.58"
-RCON_PORT = 25835
-RCON_PASS = "NI3trFbVzI"
+RCON_HOST = 
+RCON_PORT =
+RCON_PASS = 
 
 
 def _pack(req_id: int, pkt_type: int, payload: str) -> bytes:

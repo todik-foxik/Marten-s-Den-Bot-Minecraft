@@ -42,6 +42,18 @@ async def cmd_start(message: Message):
     await message.answer(f"Привет! Я бот заявок Marten's Den.\nТвой ID: `{message.from_user.id}`", parse_mode="Markdown")
 
 
+@dp.message(Command("mc"))
+async def cmd_mc(message: Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    command = (message.text or "").removeprefix("/mc").strip()
+    if not command or len(command) > 200:
+        await message.answer("Напиши команду, например: /mc list")
+        return
+    res = await send_mc_command(command)
+    await message.answer(f"Ответ сервера:\n{res or 'OK'}")
+
+
 @dp.callback_query(F.data.startswith("approve:"))
 async def on_approve(callback: CallbackQuery):
     if callback.from_user.id != ADMIN_ID:

@@ -114,6 +114,44 @@ async def handle_health(request: web.Request):
     return web.Response(text="Bot is alive!")
 
 
+POLL_SECONDS = 60
+
+
+async def poll_anketas():
+    """Раз в минуту спрашивает у сервера список ожидающих анкет через RCON."""
+    seen: set[str] = set()
+    while True:
+        try:
+            res = await send_mc_command("anketa-list")
+            current: set[str] = set()
+            for line in res.splitlines():
+                parts = line.strip().split("|", 2)
+                if len(parts) < 2 or parts[0] != "ANKETA":
+                    continue
+                nick = parts[1]
+                title = parts[2] if len(parts) > 2 else ""
+                if not _valid_nick(nick):
+                    continue
+                current.add(nick)
+                if nick in seen:
+                    continue
+                seen.add(nick)
+                kb = InlineKeyboardMarkup(inline_keyboard=[[
+                    InlineKeyboardButton(text="✅ Одобрить", callback_data=f"approve:anketa:{nick}"),
+                    InlineKeyboardButton(text="❌ Отклонить", callback_data=f"deny:anketa:{nick}"),
+                ]])
+                await bot.send_message(
+                    ADMIN_ID,
+                    f"📩 Заявка (анкета в игре)\nИгрок: {nick}\nТема: {title or '—'}",
+                    reply_markup=kb,
+                )
+            # если заявка ушла с сервера (одобрена или отклонена), можно принять её снова
+            seen &= current
+        except Exception as e:
+            print(f"[POLL ERROR] {type(e).__name__}")
+        await asyncio.sleep(POLL_SECONDS)
+
+
 async def main():
     app = web.Application()
     app.router.add_get("/", handle_health)
@@ -123,6 +161,7 @@ async def main():
     await web.TCPSite(runner, "0.0.0.0", PORT).start()
     print(f"API запущен на порту {PORT}")
     await bot.delete_webhook(drop_pending_updates=True)
+    asyncio.create_task(poll_anketas())
     await dp.start_polling(bot)
 
 

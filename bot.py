@@ -16,7 +16,11 @@ ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 PORT = int(os.getenv("PORT", "10000"))
 
 # SERVICE_KEYS='{"Minecraft Сервер": "длинный_ключ", "Сайт / Анкеты": "другой_ключ"}'
-_service_map = json.loads(os.getenv("SERVICE_KEYS", "{}"))
+_raw_keys = os.getenv("SERVICE_KEYS", "").strip() or "{}"
+try:
+    _service_map = json.loads(_raw_keys)
+except json.JSONDecodeError as e:
+    raise SystemExit(f"SERVICE_KEYS в Render не JSON: {e}. Пример: {{\"Minecraft Сервер\": \"ключ\"}}")
 SERVICE_KEYS = {key: name for name, key in _service_map.items() if key}
 
 NICK_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
@@ -125,17 +129,19 @@ async def poll_anketas():
             res = await send_mc_command("anketa-list")
             current: set[str] = set()
             for line in res.splitlines():
-                parts = line.strip().split("|", 2)
+                parts = line.strip().split("|", 3)
                 if len(parts) < 2 or parts[0] != "ANKETA":
                     continue
                 nick = parts[1]
-                title = parts[2] if len(parts) > 2 else ""
+                sent = parts[2] if len(parts) > 2 else ""
+                title = parts[3] if len(parts) > 3 else ""
                 if not _valid_nick(nick):
                     continue
-                current.add(nick)
-                if nick in seen:
+                key = f"{nick}|{sent}"  # одна и та же заявка = один ник + время отправки
+                current.add(key)
+                if key in seen:
                     continue
-                seen.add(nick)
+                seen.add(key)
                 kb = InlineKeyboardMarkup(inline_keyboard=[[
                     InlineKeyboardButton(text="✅ Одобрить", callback_data=f"approve:anketa:{nick}"),
                     InlineKeyboardButton(text="❌ Отклонить", callback_data=f"deny:anketa:{nick}"),

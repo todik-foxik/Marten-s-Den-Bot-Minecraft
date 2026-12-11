@@ -119,6 +119,7 @@ async def handle_health(request: web.Request):
 
 
 POLL_SECONDS = 60
+_poll_task = None
 
 
 async def poll_anketas():
@@ -151,6 +152,7 @@ async def poll_anketas():
                     f"📩 Заявка (анкета в игре)\nИгрок: {nick}\nТема: {title or '—'}",
                     reply_markup=kb,
                 )
+            print(f"[POLL] в ожидании: {len(current)}")
             # если заявка ушла с сервера (одобрена или отклонена), можно принять её снова
             seen &= current
         except Exception as e:
@@ -167,7 +169,8 @@ async def main():
     await web.TCPSite(runner, "0.0.0.0", PORT).start()
     print(f"API запущен на порту {PORT}")
     await bot.delete_webhook(drop_pending_updates=True)
-    asyncio.create_task(poll_anketas())
+    global _poll_task
+    _poll_task = asyncio.create_task(poll_anketas())  # ссылку храним, иначе задачу может собрать GC
     await dp.start_polling(bot)
 
 
